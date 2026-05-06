@@ -25,6 +25,7 @@ function usage() {
     echo ""
     echo "Subcommands:"
     echo "  cook <name>         Scaffold a new operational command project"
+    echo "  import <path> [name] Import an existing project"
     echo "  link <name> [alias] Register command to /usr/local/bin (requires sudo)"
     echo "  list                List all managed commands"
     echo "  taste <name>        Preview the command's documentation"
@@ -100,6 +101,61 @@ function sub_cook() {
 
     clam_success "Successfully cooked '$name' at $target_dir"
     echo "Next step: clamchowder link $name"
+}
+
+function sub_import() {
+    local src_path=$1
+    local name=$2
+
+    if [[ -z "$src_path" ]]; then
+        clam_error "Missing source path. Usage: clamchowder import <path> [name]"
+        return 1
+    fi
+
+    # Convert to absolute path
+    src_path=${src_path:A}
+
+    if [[ ! -d "$src_path" ]]; then
+        clam_error "Source directory '$src_path' not found."
+        return 1
+    fi
+
+    # Determine name if not provided
+    if [[ -z "$name" ]]; then
+        name=$(basename "$src_path")
+    fi
+
+    # Validation: check for bin/main
+    if [[ ! -f "${src_path}/bin/main" ]]; then
+        clam_error "Source directory does not appear to be a ClamChowder project (missing bin/main)."
+        return 1
+    fi
+
+    # Check for name collisions
+    if whence "$name" > /dev/null; then
+        local existing_path=$(whence -p "$name")
+        clam_error "Command '$name' already exists in your system!"
+        [[ -n "$existing_path" ]] && echo "Located at: $existing_path"
+        echo "Please choose a different name to avoid conflicts."
+        return 1
+    fi
+
+    local target_dir="${CLAM_COMMANDS_DIR}/${name}"
+    if [[ -d "$target_dir" ]]; then
+        clam_error "Command '$name' already exists at $target_dir"
+        return 1
+    fi
+
+    clam_info "Importing project from $src_path to $name..."
+    cp -r "$src_path" "$target_dir"
+    
+    if [[ $? -eq 0 ]]; then
+        clam_success "Successfully imported '$name' at $target_dir"
+        echo "Next step: clamchowder link $name"
+    else
+        clam_error "Failed to copy directory."
+        return 1
+    fi
 }
 
 function sub_link() {
@@ -213,6 +269,7 @@ function sub_serve() {
 
 case "$1" in
     cook)   sub_cook "$2" ;;
+    import) sub_import "$2" "$3" ;;
     link)   sub_link "$2" ;;
     list)   sub_list ;;
     taste)  sub_taste "$2" ;;
