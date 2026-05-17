@@ -4,7 +4,7 @@
   <img src="image/logo.png" alt="ClamChowder Logo" width="100%">
 </p>
 
-**ClamChowder** is a zsh-based meta-framework for managing standardized operational commands. 
+**ClamChowder** is a bash-based meta-framework for managing standardized operational commands.
 
 It streamlines the creation of routine scripts, allowing you to bundle execution logic, configuration, and documentation into a single, portable unit.
 
@@ -13,7 +13,7 @@ It streamlines the creation of routine scripts, allowing you to bundle execution
 - **Standardized Scaffolding**: Create consistent command structures instantly.
 - **System Integration**: Easily register your scripts as system-wide commands via symlinks.
 - **Dynamic Docs**: Integrated [mo](https://github.com/tests-always-included/mo) for rendering templates.
-- **Zsh-Native**: Built with Zsh for robust and modern shell scripting.
+- **Bash-Native**: Built for Bash-compatible shell scripting.
 
 ## 🏗️ Command Structure
 

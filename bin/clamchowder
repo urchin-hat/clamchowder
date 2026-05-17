@@ -1,11 +1,24 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 # -----------------------------------------------------------------------------
-# ClamChowder - Standarized Operational Command Framework
+# ClamChowder - Standardized Operational Command Framework
 # -----------------------------------------------------------------------------
+
+resolve_script_dir() {
+    local source="${BASH_SOURCE[0]}"
+    local dir
+
+    while [[ -h "$source" ]]; do
+        dir="$(cd -P "$(dirname "$source")" && pwd)"
+        source="$(readlink "$source")"
+        [[ $source != /* ]] && source="$dir/$source"
+    done
+
+    cd -P "$(dirname "$source")" && pwd
+}
 
 # Base paths
-readonly CLAM_ROOT=${0:A:h:h}
+readonly CLAM_ROOT="$(cd "$(resolve_script_dir)/.." && pwd)"
 readonly CLAM_LIB="${CLAM_ROOT}/lib"
 readonly CLAM_SKELETON="${CLAM_ROOT}/skeleton"
 readonly CLAM_MO="${CLAM_LIB}/mo/mo"
@@ -15,8 +28,8 @@ readonly CLAM_MO="${CLAM_LIB}/mo/mo"
 export CLAM_COMMANDS_DIR="${CLAM_COMMANDS_DIR:-${CLAM_ROOT}/commands}"
 
 # Load libraries
-source "${CLAM_LIB}/ui.zsh"
-source "${CLAM_LIB}/core.zsh"
+source "${CLAM_LIB}/ui.sh"
+source "${CLAM_LIB}/core.sh"
 
 function usage() {
     echo "ClamChowder🥣🐚 - Standardized Operational Command Framework"
@@ -43,8 +56,9 @@ function sub_cook() {
     fi
 
     # Check for name collisions
-    if whence "$name" > /dev/null; then
-        local existing_path=$(whence -p "$name")
+    if command -v "$name" >/dev/null 2>&1; then
+        local existing_path
+        existing_path="$(type -P "$name" 2>/dev/null || true)"
         clam_error "Command '$name' already exists in your system!"
         [[ -n "$existing_path" ]] && echo "Located at: $existing_path"
         echo "Please choose a different name to avoid conflicts."
@@ -63,11 +77,11 @@ function sub_cook() {
     # Standard Skeleton Rendering
     sed -e "s|{{name}}|${name}|g" \
         -e "s|{{CLAM_MO}}|${CLAM_MO}|g" \
-        "${CLAM_SKELETON}/bin/main.zsh" > "${target_dir}/bin/main"
-    
-    sed "s|{{name}}|${name}|g" "${CLAM_SKELETON}/config/main.zsh" > "${target_dir}/config/main.zsh"
+        "${CLAM_SKELETON}/bin/main.sh" > "${target_dir}/bin/main"
+
+    sed "s|{{name}}|${name}|g" "${CLAM_SKELETON}/config/main.sh" > "${target_dir}/config/main.sh"
     sed "s|{{name}}|${name}|g" "${CLAM_SKELETON}/doc/explanation.mo" > "${target_dir}/doc/explanation.mo"
-    
+
     chmod +x "${target_dir}/bin/main"
 
     # --- Interactive SQL Setup ---
@@ -76,11 +90,11 @@ function sub_cook() {
     if [[ "$add_sql" =~ ^[yY]$ ]]; then
         mkdir -p "${target_dir}/sql"
         sed "s|{{name}}|${name}|g" "${CLAM_SKELETON}/sql/query.sql" > "${target_dir}/sql/query.sql"
-        
+
         echo -n "   Enter DB_HOST [localhost]: "
         read -r db_host
         db_host=${db_host:-localhost}
-        
+
         echo -n "   Enter DB_USER [root]: "
         read -r db_user
         db_user=${db_user:-root}
@@ -94,8 +108,8 @@ function sub_cook() {
             echo "export DB_HOST=\"$db_host\""
             echo "export DB_USER=\"$db_user\""
             echo "export DB_NAME=\"$db_name\""
-        } >> "${target_dir}/config/main.zsh"
-        
+        } >> "${target_dir}/config/main.sh"
+
         clam_success "SQL features added and config updated."
     fi
 
@@ -112,17 +126,17 @@ function sub_import() {
         return 1
     fi
 
-    # Convert to absolute path
-    src_path=${src_path:A}
-
     if [[ ! -d "$src_path" ]]; then
         clam_error "Source directory '$src_path' not found."
         return 1
     fi
 
+    # Convert to absolute path
+    src_path="$(cd "$src_path" && pwd)"
+
     # Determine name if not provided
     if [[ -z "$name" ]]; then
-        name=$(basename "$src_path")
+        name="$(basename "$src_path")"
     fi
 
     # Validation: check for bin/main
@@ -132,8 +146,9 @@ function sub_import() {
     fi
 
     # Check for name collisions
-    if whence "$name" > /dev/null; then
-        local existing_path=$(whence -p "$name")
+    if command -v "$name" >/dev/null 2>&1; then
+        local existing_path
+        existing_path="$(type -P "$name" 2>/dev/null || true)"
         clam_error "Command '$name' already exists in your system!"
         [[ -n "$existing_path" ]] && echo "Located at: $existing_path"
         echo "Please choose a different name to avoid conflicts."
@@ -148,7 +163,7 @@ function sub_import() {
 
     clam_info "Importing project from $src_path to $name..."
     cp -r "$src_path" "$target_dir"
-    
+
     if [[ $? -eq 0 ]]; then
         clam_success "Successfully imported '$name' at $target_dir"
         echo "Next step: clamchowder link $name"
@@ -161,7 +176,7 @@ function sub_import() {
 function sub_link() {
     local name=$1
     local alias=$2
-    
+
     if [[ -z "$name" ]]; then
         clam_error "Missing command name. Usage: clamchowder link <name> [alias]"
         return 1
@@ -191,7 +206,7 @@ function sub_link() {
 
     clam_info "Linking $name to $dest..."
     sudo ln -s "$src" "$dest"
-    
+
     if [[ $? -eq 0 ]]; then
         clam_success "Successfully linked '$name' as '$alias'. You can now run it directly from anywhere!"
     else
@@ -206,9 +221,13 @@ function sub_list() {
         return 0
     fi
 
-    for cmd in "${CLAM_COMMANDS_DIR}"/*(/N); do
-        echo "  - ${cmd:t}"
+    shopt -s nullglob
+    local cmd
+    for cmd in "$CLAM_COMMANDS_DIR"/*; do
+        [[ -d "$cmd" ]] || continue
+        echo "  - $(basename "$cmd")"
     done
+    shopt -u nullglob
 }
 
 function sub_taste() {
@@ -225,8 +244,8 @@ function sub_taste() {
 
     # Load config and ensure variables are available for mo
     source_cmd_config "$name"
-    export name="$name" 
-    
+    export name="$name"
+
     local doc_file="${CLAM_COMMANDS_DIR}/${name}/doc/explanation.mo"
     if [[ -f "$doc_file" ]]; then
         clam_header "Tasting Documentation: $name"
@@ -251,11 +270,11 @@ function sub_serve() {
     fi
 
     clam_info "Debug Mode: Serving command '$name' directly..."
-    
-    # In serve mode, we manually source config because the script might not be 
+
+    # In serve mode, we manually source config because the script might not be
     # optimized for standalone execution yet.
     source_cmd_config "$name"
-    
+
     local bin_file="${CLAM_COMMANDS_DIR}/${name}/bin/main"
     if [[ -x "$bin_file" ]]; then
         "$bin_file" "$@"
