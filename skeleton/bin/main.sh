@@ -1,17 +1,31 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 # --- ClamChowder Operational Script: {{name}} ---
 # @description: (Describe your command here)
 # @creator: s-fukushima
 # ---------------------------------------------------------
 
+resolve_script_dir() {
+    local source="${BASH_SOURCE[0]}"
+    local dir
+
+    while [[ -h "$source" ]]; do
+        dir="$(cd -P "$(dirname "$source")" && pwd)"
+        source="$(readlink "$source")"
+        [[ $source != /* ]] && source="$dir/$source"
+    done
+
+    cd -P "$(dirname "$source")" && pwd
+}
+
 # @init
 # -------------------------
-readonly CMD_BIN=${0:A:h}
-readonly CMD_ROOT=${CMD_BIN:h}
+readonly CMD_BIN="$(resolve_script_dir)"
+readonly CMD_ROOT="${CMD_BIN%/bin}"
 readonly CMD_DOC="${CMD_ROOT}/doc"
 readonly CMD_SQL="${CMD_ROOT}/sql"
-readonly CMD_CONFIG="${CMD_ROOT}/config/main.zsh"
+readonly CMD_CONFIG="${CMD_ROOT}/config/main.sh"
+readonly CMD_CONFIG_LEGACY="${CMD_ROOT}/config/main.zsh"
 
 # ClamChowder framework paths (set during cook)
 readonly CLAM_MO="{{CLAM_MO}}"
@@ -19,6 +33,8 @@ readonly CLAM_MO="{{CLAM_MO}}"
 # Load config
 if [[ -f "$CMD_CONFIG" ]]; then
     source "$CMD_CONFIG"
+elif [[ -f "$CMD_CONFIG_LEGACY" ]]; then
+    source "$CMD_CONFIG_LEGACY"
 fi
 
 # @functions

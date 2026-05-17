@@ -1,7 +1,7 @@
 # ClamChowder Design Document
 
 ## Overview
-`ClamChowder` is a zsh-based framework to scaffold, manage, and distribute standardized operational commands. It allows you to package logic, configuration, and documentation into a single directory and register it as a system-wide command.
+`ClamChowder` is a bash-based framework to scaffold, manage, and distribute standardized operational commands. It allows you to package logic, configuration, and documentation into a single directory and register it as a system-wide command.
 
 ## Core Concepts
 1. **Standardized Structure**: Every command follows the same layout (bin, config, doc, sql), making it easy for team members to understand and maintain.
@@ -14,12 +14,12 @@ clamchowder/
 ├── bin/
 │   └── clamchowder         # Framework CLI
 ├── lib/
-│   ├── core.zsh            # Shared logic
+│   ├── core.sh             # Shared logic
 │   ├── mo/                 # Mustache engine (Submodule)
-│   └── ui.zsh              # UI utilities
+│   └── ui.sh               # UI utilities
 ├── skeleton/               # Template for 'cook' command
-│   ├── bin/main.zsh        # Command logic
-│   ├── config/main.zsh     # Configuration
+│   ├── bin/main.sh         # Command logic
+│   ├── config/main.sh      # Configuration
 │   ├── doc/explanation.mo  # Documentation
 │   └── sql/query.sql       # Data/SQL
 └── commands/               # (Optional) Default location for cooked commands
